@@ -1,0 +1,70 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: sc-model-service
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/sc_model?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 10000ms
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  type-aliases-package: com.sc.model.entity
+
+logging:
+  level:
+    com.sc.model: debug
+    org.springframework.web: info
+
+# Model API provider configurations
+model-api:
+  openai:
+    enabled: true
+    base-url: https://api.openai.com
+    api-key: ${OPENAI_API_KEY:sk-xxx}
+    default-model: gpt-4o
+  deepseek:
+    enabled: true
+    base-url: https://api.deepseek.com
+    api-key: ${DEEPSEEK_API_KEY:xxx}
+    default-model: deepseek-chat
+  tongyi:
+    enabled: true
+    base-url: https://dashscope.aliyuncs.com/compatible-mode
+    api-key: ${TONGYI_API_KEY:xxx}
+    default-model: qwen-turbo
+  ollama:
+    enabled: true
+    base-url: http://localhost:11434
+    api-key: ""
+    default-model: llama3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,58 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: sc-channel-service
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/sc_channel?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:
+      database: 0
+      timeout: 10000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      table-prefix: t_
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# Feishu (Lark) Configuration
+feishu:
+  app-id: ${FEISHU_APP_ID:your_app_id}
+  app-secret: ${FEISHU_APP_SECRET:your_app_secret}
+  verification-token: ${FEISHU_VERIFICATION_TOKEN:your_verification_token}
+  encrypt-key: ${FEISHU_ENCRYPT_KEY:your_encrypt_key}
+  api-base-url: https://open.feishu.cn/open-apis
+  token-expire-seconds: 7200
+
+# Agent service for AI response routing
+agent-service:
+  base-url: http://localhost:8083
+  chat-endpoint: /api/agent/chat
+
+logging:
+  level:
+    com.sc.channel: debug
+    com.smartcache: debug

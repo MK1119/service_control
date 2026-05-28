@@ -1,0 +1,261 @@
+version: '3.8'
+
+# Development override - use with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# Uses MySQL instead of PostgreSQL for simpler local dev.
+# Exposes debug ports and mounts source code for hot-reload.
+
+services:
+  # ============================================================
+  # Infrastructure (Dev)
+  # ============================================================
+
+  # Remove PostgreSQL in dev (use MySQL instead)
+  postgres:
+    profiles:
+      - skip
+
+  # Dev MySQL - simpler than PostgreSQL for local development
+  mysql:
+    image: mysql:8.0
+    container_name: sc-mysql-dev
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init-sql-mysql.sql:/docker-entrypoint-initdb.d/01-init.sql
+    networks:
+      - sc-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Application Services (Dev overrides)
+  # ============================================================
+
+  sc-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "8080:8080"
+      - "5005:5005"   # Remote debug port
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      JAVA_OPTS: "-Xms256m -Xmx512m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+    volumes:
+      - ./sc-gateway/src:/app/src
+    networks:
+      - sc-network
+
+  sc-admin-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "8081:8081"
+      - "5006:5006"   # Remote debug port
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sc_admin?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      JAVA_OPTS: "-Xms256m -Xmx512m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5006"
+    volumes:
+      - ./sc-admin-service/src:/app/src
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - sc-network
+
+  sc-model-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "8082:8082"
+      - "5007:5007"   # Remote debug port
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sc_model?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JAVA_OPTS: "-Xms256m -Xmx512m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5007"
+    volumes:
+      - ./sc-model-service/src:/app/src
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - sc-network
+
+  sc-agent-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "8083:8083"
+      - "5008:5008"   # Remote debug port
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sc_agent?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MODEL_SERVICE_BASE_URL: http://sc-model-service:8082
+      JAVA_OPTS: "-Xms256m -Xmx512m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5008"
+    volumes:
+      - ./sc-agent-service/src:/app/src
+    depends_on:
+      mysql:
+        condition: service_healthy
+      sc-model-service:
+        condition: service_healthy
+    networks:
+      - sc-network
+
+  sc-knowledge-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "8084:8084"
+      - "5009:5009"   # Remote debug port
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sc_knowledge?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-sk-xxx}
+      JAVA_OPTS: "-Xms256m -Xmx1g -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5009"
+    volumes:
+      - ./sc-knowledge-service/src:/app/src
+      - knowledge_uploads_dev:/app/uploads/knowledge
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - sc-network
+
+  sc-channel-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "8085:8085"
+      - "5010:5010"   # Remote debug port
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sc_channel?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AGENT_SERVICE_BASE_URL: http://sc-agent-service:8083
+      FEISHU_APP_ID: ${FEISHU_APP_ID:-your_app_id}
+      FEISHU_APP_SECRET: ${FEISHU_APP_SECRET:-your_app_secret}
+      FEISHU_VERIFICATION_TOKEN: ${FEISHU_VERIFICATION_TOKEN:-your_verification_token}
+      FEISHU_ENCRYPT_KEY: ${FEISHU_ENCRYPT_KEY:-your_encrypt_key}
+      JAVA_OPTS: "-Xms256m -Xmx512m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5010"
+    volumes:
+      - ./sc-channel-service/src:/app/src
+    depends_on:
+      mysql:
+        condition: service_healthy
+      sc-agent-service:
+        condition: service_healthy
+    networks:
+      - sc-network
+
+  forecast-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "8086:8086"
+      - "5011:5011"   # Remote debug port
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/sc_forecast?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MODEL_SERVICE_URL: http://sc-model-service:8082
+      JAVA_OPTS: "-Xms256m -Xmx512m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5011"
+    volumes:
+      - ./forecast-service/src:/app/src
+    depends_on:
+      mysql:
+        condition: service_healthy
+      sc-model-service:
+        condition: service_healthy
+    networks:
+      - sc-network
+
+# ============================================================
+# Volumes
+# ============================================================
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+  knowledge_uploads_dev:
+    driver: local
+
+# ============================================================
+# Networks
+# ============================================================
+networks:
+  sc-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

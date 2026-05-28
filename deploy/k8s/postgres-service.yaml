@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sc-postgres
+  namespace: smartcache
+  labels:
+    app.kubernetes.io/name: sc-postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: smartcache-platform
+spec:
+  type: ClusterIP
+  ports:
+    - port: 5432
+      targetPort: 5432
+      protocol: TCP
+      name: postgresql
+  selector:
+    app.kubernetes.io/name: sc-postgres

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: forecast-service
+  namespace: smartcache
+  labels:
+    app.kubernetes.io/name: forecast-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: smartcache-platform
+spec:
+  type: ClusterIP
+  ports:
+    - port: 8086
+      targetPort: 8086
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: forecast-service

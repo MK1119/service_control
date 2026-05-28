@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sc-platform-config
+  namespace: smartcache
+  labels:
+    app.kubernetes.io/part-of: smartcache-platform
+    app.kubernetes.io/component: config
+data:
+  # Spring profiles
+  SPRING_PROFILES_ACTIVE: "prod"
+
+  # Redis configuration
+  REDIS_HOST: "sc-redis"
+  REDIS_PORT: "6379"
+
+  # PostgreSQL configuration
+  POSTGRES_HOST: "sc-postgres"
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: "postgres"
+
+  # Nacos service discovery (if using Nacos)
+  NACOS_ADDR: "sc-nacos:8848"
+  NACOS_NAMESPACE: ""
+
+  # Model service endpoints (internal K8s DNS)
+  MODEL_SERVICE_BASE_URL: "http://sc-model-service:8082"
+  AGENT_SERVICE_BASE_URL: "http://sc-agent-service:8083"
+
+  # Gateway configuration
+  GATEWAY_RATE_LIMIT: "100"
+
+  # Knowledge service
+  EMBEDDING_PROVIDER: "openai"
+  OPENAI_BASE_URL: "https://api.openai.com"
+  CHUNK_STRATEGY: "fixed"
+  CHUNK_SIZE: "512"
+  CHUNK_OVERLAP: "64"
+  SIMILARITY_THRESHOLD: "0.7"
+  MAX_RESULTS: "10"
+
+  # Storage
+  STORAGE_TYPE: "local"
+  STORAGE_BASE_PATH: "/app/uploads/knowledge"
+
+  # Forecast service
+  DEFAULT_HORIZON: "12"
+  MAX_DATA_POINTS: "500"

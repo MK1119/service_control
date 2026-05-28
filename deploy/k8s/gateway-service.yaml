@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sc-gateway
+  namespace: smartcache
+  labels:
+    app.kubernetes.io/name: sc-gateway
+    app.kubernetes.io/component: gateway
+    app.kubernetes.io/part-of: smartcache-platform
+spec:
+  type: LoadBalancer
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+      name: http
+    - port: 443
+      targetPort: 8080
+      protocol: TCP
+      name: https
+  selector:
+    app.kubernetes.io/name: sc-gateway

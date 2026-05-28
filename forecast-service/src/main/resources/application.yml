@@ -1,0 +1,56 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: forecast-service
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/sc_forecast?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 10000ms
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  type-aliases-package: com.sc.forecast.entity
+
+logging:
+  level:
+    com.sc.forecast: debug
+    org.springframework.web: info
+
+# Forecast service configuration
+forecast:
+  # Model service URL for LLM-based forecasting
+  model-service-url: http://localhost:8082
+  # Default forecast horizon (number of periods to predict)
+  default-horizon: 12
+  # Maximum data points to send to LLM
+  max-data-points: 500
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: smartcache
+  labels:
+    app.kubernetes.io/part-of: smartcache-platform
+    app.kubernetes.io/managed-by: kubectl

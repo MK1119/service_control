@@ -1,0 +1,126 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sc-channel-service
+  namespace: smartcache
+  labels:
+    app.kubernetes.io/name: sc-channel-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: smartcache-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sc-channel-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sc-channel-service
+        app.kubernetes.io/component: backend
+        app.kubernetes.io/part-of: smartcache-platform
+    spec:
+      containers:
+        - name: sc-channel-service
+          image: smartcache/sc-channel-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+              protocol: TCP
+              name: http
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              valueFrom:
+                configMapKeyRef:
+                  name: sc-platform-config
+                  key: SPRING_PROFILES_ACTIVE
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://sc-postgres:5432/sc_channel"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: sc-platform-config
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sc-platform-secrets
+                  key: POSTGRES_PASSWORD
+            - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+              value: "org.postgresql.Driver"
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: sc-platform-config
+                  key: REDIS_HOST
+            - name: REDIS_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: sc-platform-config
+                  key: REDIS_PORT
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sc-platform-secrets
+                  key: REDIS_PASSWORD
+            - name: AGENT_SERVICE_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: sc-platform-config
+                  key: AGENT_SERVICE_BASE_URL
+            - name: FEISHU_APP_ID
+              valueFrom:
+                secretKeyRef:
+                  name: sc-platform-secrets
+                  key: FEISHU_APP_ID
+            - name: FEISHU_APP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: sc-platform-secrets
+                  key: FEISHU_APP_SECRET
+            - name: FEISHU_VERIFICATION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sc-platform-secrets
+                  key: FEISHU_VERIFICATION_TOKEN
+            - name: FEISHU_ENCRYPT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sc-platform-secrets
+                  key: FEISHU_ENCRYPT_KEY
+            - name: JAVA_OPTS
+              value: "-Xms256m -Xmx512m"
+          resources:
+            requests:
+              memory: "384Mi"
+              cpu: "500m"
+            limits:
+              memory: "768Mi"
+              cpu: "1000m"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30

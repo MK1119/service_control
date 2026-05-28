@@ -1,0 +1,105 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: sc-gateway
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NAMESPACE:}
+        group: DEFAULT_GROUP
+
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+          lower-case-service-id: true
+
+      routes:
+        # ---- Admin Service ----
+        - id: sc-admin-service
+          uri: lb://sc-admin-service
+          predicates:
+            - Path=/api/admin/**
+          filters:
+            - StripPrefix=1
+
+        # ---- Model Service ----
+        - id: sc-model-service
+          uri: lb://sc-model-service
+          predicates:
+            - Path=/api/model/**
+          filters:
+            - StripPrefix=1
+
+        # ---- Agent Service ----
+        - id: sc-agent-service
+          uri: lb://sc-agent-service
+          predicates:
+            - Path=/api/agent/**
+          filters:
+            - StripPrefix=1
+
+        # ---- Knowledge Service ----
+        - id: sc-knowledge-service
+          uri: lb://sc-knowledge-service
+          predicates:
+            - Path=/api/knowledge/**
+          filters:
+            - StripPrefix=1
+
+        # ---- Channel Service ----
+        - id: sc-channel-service
+          uri: lb://sc-channel-service
+          predicates:
+            - Path=/api/channel/**
+          filters:
+            - StripPrefix=1
+
+        # ---- Forecast Service ----
+        - id: forecast-service
+          uri: lb://forecast-service
+          predicates:
+            - Path=/api/forecast/**
+          filters:
+            - StripPrefix=1
+
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3000ms
+
+# JWT configuration
+jwt:
+  secret: ${JWT_SECRET:your-256-bit-secret-key-here-change-in-production}
+  expiration: ${JWT_EXPIRATION:86400000}  # 24 hours in milliseconds
+
+# Rate limiter defaults
+gateway:
+  rate-limiter:
+    default-rate: 100     # requests per second
+    default-replenish-rate: 100
+    default-burst-capacity: 200
+
+# Logging
+logging:
+  level:
+    com.sc.gateway: INFO
+    org.springframework.cloud.gateway: WARN
+    reactor.netty.http.client: WARN
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: when-authorized
